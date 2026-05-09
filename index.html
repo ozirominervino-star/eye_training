@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+
+<title>Eye Training Pro</title>
+
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Eye Training Pro">
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+-webkit-tap-highlight-color:transparent;
+}
+
+html,body{
+width:100%;
+height:100%;
+overflow:hidden;
+overscroll-behavior:none;
+position:fixed;
+}
+
+body{
+font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+background:#0a0a0a;
+color:#fff;
+display:flex;
+flex-direction:column;
+min-height:100vh;
+min-height:100dvh;
+-webkit-font-smoothing:antialiased;
+text-rendering:optimizeLegibility;
+touch-action:manipulation;
+-webkit-user-select:none;
+user-select:none;
+padding-top:env(safe-area-inset-top);
+padding-bottom:env(safe-area-inset-bottom);
+}
+
+.header{
+background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);
+padding:12px 20px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+border-bottom:2px solid #e94560;
+}
+
+.logo{
+font-weight:bold;
+font-size:1.2rem;
+}
+
+.timer,.score{
+font-weight:bold;
+}
+
+.menu-screen{
+flex:1;
+overflow:auto;
+padding:20px;
+display:flex;
+flex-direction:column;
+gap:15px;
+align-items:center;
+justify-content:center;
+}
+
+.menu-title{
+font-size:2rem;
+text-align:center;
+}
+
+.exercise-card{
+width:100%;
+max-width:600px;
+background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);
+border-radius:18px;
+padding:20px;
+border:2px solid #0f3460;
+cursor:pointer;
+transition:.2s;
+}
+
+.exercise-card:active{
+transform:scale(.98);
+border-color:#e94560;
+}
+
+.exercise-card h3{
+margin-bottom:8px;
+}
+
+.exercise-tag{
+display:inline-block;
+margin-top:10px;
+padding:4px 10px;
+border-radius:999px;
+background:#e94560;
+font-size:.8rem;
+}
+
+.exercise-screen{
+display:none;
+flex:1;
+position:relative;
+}
+
+.exercise-screen.active{
+display:flex;
+}
+
+.canvas-container{
+flex:1;
+position:relative;
+}
+
+canvas{
+display:block;
+width:100%;
+height:100%;
+transform:translateZ(0);
+will-change:transform;
+backface-visibility:hidden;
+}
+
+.controls{
+position:absolute;
+bottom:20px;
+left:50%;
+transform:translateX(-50%);
+display:flex;
+gap:10px;
+}
+
+.btn{
+border:none;
+padding:14px 24px;
+border-radius:999px;
+background:#e94560;
+color:#fff;
+font-weight:bold;
+cursor:pointer;
+}
+
+.btn-secondary{
+background:rgba(255,255,255,.2);
+}
+
+.overlay{
+position:absolute;
+inset:0;
+background:rgba(0,0,0,.9);
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+text-align:center;
+padding:30px;
+z-index:100;
+}
+
+.overlay.hidden{
+display:none;
+}
+
+.results-screen{
+display:none;
+flex:1;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+padding:20px;
+text-align:center;
+}
+
+.results-screen.active{
+display:flex;
+}
+
+@media (min-width:768px){
+.exercise-card{
+max-width:700px;
+padding:28px;
+}
+.menu-title{
+font-size:3rem;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<div class="logo">👁️ Eye Training Pro</div>
+<div class="timer" id="timer">00:00</div>
+<div class="score" id="score">Score: 0</div>
+</div>
+
+<div class="menu-screen" id="menuScreen">
+
+<h1 class="menu-title">Treinamento Visual</h1>
+
+<div class="exercise-card" onclick="startExercise()">
+<h3>🎯 Rastreamento Suave</h3>
+<p>Siga o alvo com os olhos sem mover a cabeça.</p>
+<span class="exercise-tag">Mobile Optimized</span>
+</div>
+
+</div>
+
+<div class="exercise-screen" id="exerciseScreen">
+
+<div class="canvas-container">
+<canvas id="gameCanvas"></canvas>
+</div>
+
+<div class="overlay" id="overlay">
+<h2>Preparar</h2>
+<p>Toque em iniciar para começar.</p>
+<button class="btn" onclick="startGame()">▶ Iniciar</button>
+</div>
+
+<div class="controls">
+<button class="btn btn-secondary" onclick="backToMenu()">⏹ Sair</button>
+</div>
+
+</div>
+
+<div class="results-screen" id="resultsScreen">
+<h2>Exercício concluído</h2>
+<button class="btn" onclick="backToMenu()">Voltar</button>
+</div>
+
+<script>
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d');
+
+let animationId;
+let gameActive=false;
+let startTime;
+let target={x:100,y:100};
+
+function resizeCanvas(){
+const container=canvas.parentElement;
+const dpr=window.devicePixelRatio || 1;
+const rect=container.getBoundingClientRect();
+
+canvas.width=rect.width*dpr;
+canvas.height=rect.height*dpr;
+
+canvas.style.width=rect.width+'px';
+canvas.style.height=rect.height+'px';
+
+ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+window.addEventListener('resize',resizeCanvas);
+
+function vibrate(ms=20){
+if(navigator.vibrate){
+navigator.vibrate(ms);
+}
+}
+
+function updateTimer(){
+if(!gameActive)return;
+
+const elapsed=Math.floor((Date.now()-startTime)/1000);
+const m=String(Math.floor(elapsed/60)).padStart(2,'0');
+const s=String(elapsed%60).padStart(2,'0');
+
+document.getElementById('timer').textContent=`${m}:${s}`;
+}
+
+setInterval(updateTimer,1000);
+
+function startExercise(){
+document.getElementById('menuScreen').style.display='none';
+document.getElementById('exerciseScreen').classList.add('active');
+resizeCanvas();
+}
+
+function startGame(){
+document.getElementById('overlay').classList.add('hidden');
+
+gameActive=true;
+startTime=Date.now();
+
+animate();
+}
+
+function backToMenu(){
+cancelAnimationFrame(animationId);
+gameActive=false;
+
+document.getElementById('exerciseScreen').classList.remove('active');
+document.getElementById('resultsScreen').classList.remove('active');
+
+document.getElementById('menuScreen').style.display='flex';
+document.getElementById('overlay').classList.remove('hidden');
+}
+
+function animate(){
+
+ctx.fillStyle='#000';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+const t=Date.now()/1000;
+
+target.x=(canvas.clientWidth/2)+Math.sin(t)*120;
+target.y=(canvas.clientHeight/2)+Math.cos(t*1.3)*120;
+
+ctx.beginPath();
+ctx.arc(target.x,target.y,20,0,Math.PI*2);
+ctx.fillStyle='#e94560';
+ctx.fill();
+
+animationId=requestAnimationFrame(animate);
+}
+
+document.addEventListener('visibilitychange',()=>{
+if(document.hidden){
+cancelAnimationFrame(animationId);
+}
+});
+</script>
+
+</body>
+</html>
