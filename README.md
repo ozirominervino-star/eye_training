@@ -1,25 +1,11 @@
 # Eye Training Pro
 
-App de treinamento visual otimizado para:
+Projeto pronto para GitHub Pages.
 
-- iPhone
-- Android
-- Tablets
-- PWA
+## Publicar
 
-## Recursos
-
-- Canvas Retina
-- Mobile optimized
-- Touch responsivo
-- Vibração tátil
-- Safe areas iOS
-- Instalável como app
-
-## Publicação no GitHub Pages
-
-1. Faça upload dos arquivos no GitHub
-2. Vá em Settings > Pages
-3. Selecione branch main
-4. Abra o link gerado
+1. Crie um repositório no GitHub
+2. Faça upload dos arquivos
+3. Vá em Settings > Pages
+4. Ative a branch main
 
